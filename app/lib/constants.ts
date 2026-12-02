@@ -8,6 +8,12 @@ export const SITE_URL = "https://bersua.space";
 
 /** Satu label untuk semua tombol konsultasi (PRD G4) — hero, navbar, harga, penutup. */
 export const CTA_LABEL = "Diskusikan Kebutuhan Anda";
+
+/** Headline hero — juga dipakai untuk judul preview (OG/Twitter) agar selalu sama. */
+export const HERO_HEADLINE =
+  "Buka peluang baru untuk bisnis Anda.";
+
+export const CONTACT_EMAIL = "hello@bersua.space";
 /** Versi pendek untuk navbar di HP. */
 export const CTA_LABEL_SHORT = "Diskusikan";
 
@@ -24,11 +30,11 @@ export const waPackage = (paket: string) =>
   `Halo Bersua, saya ingin *konsultasi gratis* tentang paket *${paket}*.\n\nNama bisnis: *[ ]*\nBidang usaha: *[ ]*`;
 
 /** Pilihan paket di form leads (LeadForm). `name` harus sama dengan `paket` di Harga.tsx.
- *  `anchor` = harga coret (opsional) — kosongkan bila tidak ada promo. */
-export const PACKAGE_OPTIONS: { name: string; price: string; anchor?: string }[] = [
-  { name: "Starter", price: "Rp1 jt" },
-  { name: "Business Website", price: "Rp2,5 jt" },
-  { name: "Custom", price: "Sesuai scope" },
+ *  `promo` = harga singkat saat voucher aktif (harga normal dicoret). */
+export const PACKAGE_OPTIONS: { name: string; price: string; promo?: string }[] = [
+  { name: "Starter", price: "Rp1,2 jt", promo: "Rp890 rb" },
+  { name: "Business Website", price: "Rp2 jt", promo: "Rp1,75 jt" },
+  { name: "Custom", price: "Mulai Rp2,7 jt" },
   { name: "Belum yakin", price: "Bantu pilihkan" },
 ];
 
@@ -38,12 +44,37 @@ export const waChoosePackage = (paket: string) =>
   `Halo Bersua, saya ingin *memilih paket ${paket}*.\n\nNama bisnis: *[ ]*\nBidang usaha: *[ ]*`;
 
 /**
- * Promo harga coret (REQ-C6.13 — wajib menyebut alasan & tanggal berakhir).
- * Setelah tanggal lewat: perbarui nama & tanggal, atau kosongkan `anchorPrice`
- * di Harga.tsx agar harga coret hilang.
+ * Voucher akhir tahun (REQ-C6.13: wajib menyebut alasan dan tanggal berakhir).
+ * Harga coret baru tampil setelah pengunjung mengaktifkan voucher di bagian Harga.
+ * Setelah tanggal lewat: perbarui `VOUCHER` atau hapus `promo` pada PRICES.
  */
-export const PROMO_NAME = "Oktober Growth";
-export const PROMO_UNTIL = "27 Oktober 2026";
+export const VOUCHER = {
+  code: "AKHIRTAHUN",
+  name: "Voucher Akhir Tahun",
+  until: "25 Desember 2026",
+};
+
+export type PlanPrice = {
+  /** Harga normal dalam rupiah. */
+  normal: number;
+  /** Harga setelah voucher; kosong bila diskonnya berupa persentase. */
+  promo?: number;
+  /** Harga dimulai dari (paket yang cakupannya bervariasi). */
+  from?: boolean;
+  /** Diskon maksimum dalam persen (paket tanpa harga promo tetap). */
+  maxDiscountPct?: number;
+};
+
+/** Kunci harus sama dengan `paket` di Harga.tsx dan PACKAGE_OPTIONS. */
+export const PRICES: Record<string, PlanPrice> = {
+  Starter: { normal: 1_200_000, promo: 890_000 },
+  "Business Website": { normal: 2_000_000, promo: 1_750_000 },
+  Custom: { normal: 2_700_000, from: true, maxDiscountPct: 30 },
+};
+
+/** 1200000 → "Rp1.200.000" (pemisah ribuan titik, sesuai EYD/KBBI). */
+export const rupiah = (n: number) =>
+  "Rp" + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 /**
  * Tiga jalur CTA berdasarkan niat pengunjung — masing-masing membuka WhatsApp

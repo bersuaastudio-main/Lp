@@ -1,8 +1,8 @@
 import Image from "next/image";
 import CTAButton from "./CTAButton";
-import { CTA_LABEL, WA_DEFAULT } from "@/app/lib/constants";
+import { CTA_LABEL, HERO_HEADLINE, WA_DEFAULT } from "@/app/lib/constants";
 
-const HEADLINE = "Buat bisnis Anda tampil lebih profesional dan dipercaya.";
+const HEADLINE = HERO_HEADLINE;
 const HERO_CTA = CTA_LABEL;
 
 /* Tiga manfaat, masing-masing dengan tanda centang. Sengaja tanpa harga. */
@@ -29,7 +29,7 @@ export default function Hero() {
         backgroundColor: "var(--color-cream-paper)",
         /* Whitespace lapang ala studio editorial: jarak atas besar dari navbar,
            headline duduk di bawah, kiri-rata. */
-        paddingTop: "clamp(48px, 10vh, 120px)",
+        paddingTop: "clamp(36px, 7vh, 96px)",
         paddingBottom: "clamp(56px, 9vh, 104px)",
       }}
     >
@@ -45,7 +45,7 @@ export default function Hero() {
                 <span className="hero-word">
                   <span
                     className="hero-word-inner"
-                    style={{ animationDelay: `${150 + i * 70}ms` }}
+                    style={{ animationDelay: `${100 + i * 60}ms` }}
                   >
                     {word}
                   </span>
@@ -56,9 +56,8 @@ export default function Hero() {
           </h1>
 
           <p className="hero-sub">
-            Kami bantu bisnis Anda memiliki website profesional untuk menampilkan
-            produk, memperkuat kredibilitas, dan memudahkan pelanggan mengenal
-            bisnis Anda.
+            Website profesional untuk menampilkan produk, membangun kepercayaan,
+            dan mempermudah calon pelanggan menghubungi Anda.
           </p>
           <ul className="hero-checks">
             {POINTS.map((p) => (
@@ -89,10 +88,6 @@ export default function Hero() {
                 </svg>
               </span>
             </CTAButton>
-            <a href="#contoh" className="hero-link">
-              Lihat Portfolio <span aria-hidden="true">→</span>
-            </a>
-            <p className="hero-note">Lewat WhatsApp. Tanpa kewajiban lanjut.</p>
           </div>
         </div>
 
@@ -193,18 +188,19 @@ export default function Hero() {
           display: inline-block;
           overflow: hidden;
           vertical-align: top;
-          padding-bottom: 0.12em;
-          margin-bottom: -0.12em;
+          padding: 0.08em 0.04em 0.14em;
+          margin: -0.08em -0.04em -0.14em;
         }
 
         .hero-word-inner {
           display: inline-block;
-          animation: hero-word-up 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+          will-change: transform;
+          animation: hero-word-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
         }
 
         @keyframes hero-word-up {
-          from { transform: translateY(110%); }
-          to   { transform: translateY(0); }
+          from { transform: translateY(105%); opacity: 0; }
+          to   { transform: translateY(0); opacity: 1; }
         }
 
         @keyframes hero-fade {
@@ -231,7 +227,7 @@ export default function Hero() {
           flex-wrap: wrap;
           align-items: center;
           gap: 4px 24px;
-          animation: hero-fade 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both;
+          animation: hero-fade 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.6s both;
         }
 
         .hero-cta-wrap a.hero-cta {
@@ -321,22 +317,16 @@ export default function Hero() {
           color: var(--color-ink-60);
           max-width: 34em;
           margin-bottom: clamp(18px, 1.8vw, 24px);
-          animation: hero-fade 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
-        }
-        .hero-note {
-          flex-basis: 100%;
-          margin-top: 8px;
-          font-size: 14px;
-          color: var(--color-ink-60);
+          animation: hero-fade 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
         }
         .hero-checks {
           list-style: none;
-          margin: 0 0 clamp(24px, 2.6vw, 36px);
+          margin: 0 0 clamp(18px, 2vw, 28px);
           padding: 0;
           display: flex;
           flex-direction: column;
           gap: 10px;
-          animation: hero-fade 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+          animation: hero-fade 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.48s both;
         }
         .hero-checks li {
           display: flex;
@@ -356,6 +346,26 @@ export default function Hero() {
           background: var(--color-studio-ink);
           color: var(--color-card-white);
         }
+        /* ── Bukti klien di bawah tombol ── */
+        .hero-proof {
+          margin: clamp(16px, 1.8vw, 24px) 0 0;
+          padding-left: 14px;
+          max-width: 32em;
+          border-left: 2px solid var(--color-studio-ink);
+          animation: hero-fade 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+        }
+        .hero-proof blockquote {
+          margin: 0;
+          font-size: 14px;
+          line-height: 1.5;
+          color: var(--color-studio-ink);
+        }
+        .hero-proof figcaption {
+          margin-top: 6px;
+          font-size: 13px;
+          color: var(--color-ink-60);
+        }
+
         /* ── Visual: chat → website jadi ── */
         .hero-visual {
           position: relative;
@@ -618,7 +628,7 @@ export default function Hero() {
           .hv-wa-mic { width: 28px; height: 28px; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .hero-word-inner, .hero-eyebrow, .hero-sub, .hero-cta-wrap, .hero-checks, .hero-visual { animation: none; }
+          .hero-word-inner, .hero-eyebrow, .hero-sub, .hero-cta-wrap, .hero-checks, .hero-proof, .hero-visual { animation: none; }
         }
         @media (max-width: 480px) {
           .hero-cta-wrap a.hero-cta { width: 100%; justify-content: center; }

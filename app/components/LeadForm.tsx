@@ -2,7 +2,33 @@
 
 import { useEffect, useRef, useState } from "react";
 import { trackLeadFormOpen, trackWAClick } from "@/app/lib/tracking";
-import { WA_NUMBER, PACKAGE_OPTIONS } from "@/app/lib/constants";
+import { WA_NUMBER, PACKAGE_OPTIONS, PRICES, VOUCHER, rupiah } from "@/app/lib/constants";
+import { useVoucher, setVoucher } from "@/app/lib/voucher";
+
+/* Rincian harga seperti invoice untuk paket yang dipilih. Diskon hanya dihitung
+ * bila voucher aktif; paket Custom memakai estimasi karena cakupannya bervariasi. */
+type InvoiceRow = { label: string; value: string; tone?: "discount" | "total" };
+function buildInvoice(paket: string, voucher: boolean): { rows: InvoiceRow[]; note: string } | null {
+  const p = PRICES[paket];
+  if (!p) return null;
+  if (p.from) {
+    const rows: InvoiceRow[] = [{ label: "Paket Custom (mulai dari)", value: rupiah(p.normal) }];
+    if (voucher && p.maxDiscountPct) {
+      const cut = Math.round((p.normal * p.maxDiscountPct) / 100);
+      rows.push({ label: `Voucher ${VOUCHER.code} (hingga ${p.maxDiscountPct}%)`, value: `−${rupiah(cut)}`, tone: "discount" });
+      rows.push({ label: "Estimasi terendah", value: rupiah(p.normal - cut), tone: "total" });
+    }
+    return { rows, note: "Harga akhir mengikuti cakupan pekerjaan yang disepakati." };
+  }
+  const rows: InvoiceRow[] = [{ label: `Paket ${paket}`, value: rupiah(p.normal) }];
+  if (voucher && p.promo !== undefined) {
+    rows.push({ label: `Voucher ${VOUCHER.code}`, value: `−${rupiah(p.normal - p.promo)}`, tone: "discount" });
+    rows.push({ label: "Total", value: rupiah(p.promo), tone: "total" });
+  } else {
+    rows.push({ label: "Total", value: rupiah(p.normal), tone: "total" });
+  }
+  return { rows, note: "" };
+}
 
 /**
  * Form singkat sebelum WhatsApp — menyaring leads.
@@ -34,6 +60,8 @@ export default function LeadForm() {
   const [paketLocked, setPaketLocked] = useState(false);
   const [pesan, setPesan] = useState("");
   const [errors, setErrors] = useState<Errors>({});
+  const voucher = useVoucher(paket);
+  const invoice = buildInvoice(paket, voucher);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -75,6 +103,9 @@ export default function LeadForm() {
       ...(namaBisnis.trim() ? [`Nama bisnis: *${namaBisnis.trim()}*`] : []),
       `Jenis bisnis: *${bisnis.trim()}*`,
       `Tertarik paket: *${paket || "Belum yakin"}*`,
+      ...(invoice && voucher
+        ? [`Voucher: *${VOUCHER.code}* (berlaku hingga ${VOUCHER.until})`, ...invoice.rows.filter((r) => r.tone === "total").map((r) => `${r.label}: *${r.value}*`)]
+        : []),
     ];
     if (pesan.trim()) lines.push("", pesan.trim());
 
@@ -175,13 +206,42 @@ export default function LeadForm() {
                 >
                   <span className="lf-option-name">{o.name}</span>
                   <span className="lf-option-price">
-                    {o.anchor && <s className="lf-option-anchor">{o.anchor}</s>}
-                    {o.price}
+                    {voucher && o.promo ? (
+                      <>
+                        <s className="lf-option-anchor">{o.price}</s>
+                        {o.promo}
+                      </>
+                    ) : (
+                      o.price
+                    )}
                   </span>
                 </button>
               ))}
             </div>
           </fieldset>
+        )}
+
+        {invoice && (
+          <section className="lf-invoice" aria-label="Rincian harga">
+            <p className="lf-invoice-head">Rincian harga</p>
+            <dl className="lf-invoice-rows">
+              {invoice.rows.map((r) => (
+                <div key={r.label} className={`lf-invoice-row${r.tone ? ` is-${r.tone}` : ""}`}>
+                  <dt>{r.label}</dt>
+                  <dd>{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {voucher ? (
+              <p className="lf-invoice-note">
+                {VOUCHER.name} berlaku hingga {VOUCHER.until}.{invoice.note ? ` ${invoice.note}` : ""}
+              </p>
+            ) : (
+              <button type="button" className="lf-invoice-voucher" onClick={() => setVoucher(paket, true)}>
+                Pakai {VOUCHER.name} (hingga {VOUCHER.until})
+              </button>
+            )}
+          </section>
         )}
 
         <label className="lf-field">
@@ -217,6 +277,7 @@ export default function LeadForm() {
           background: var(--color-cream-paper);
           color: var(--color-studio-ink);
           box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45);
+          overflow-y: auto;
         }
 
         .lf[open] { animation: lf-in 0.4s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -373,6 +434,54 @@ export default function LeadForm() {
         }
 
         .lf-option-anchor { opacity: 0.6; }
+
+        /* ── Rincian harga (gaya invoice) ── */
+        .lf-invoice {
+          padding: 16px 18px;
+          background: var(--color-card-white);
+          border: 1px dashed var(--color-ink-20);
+          border-radius: var(--radius-lg);
+        }
+        .lf-invoice-head {
+          margin: 0 0 10px;
+          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+          font-size: 11px;
+          letter-spacing: 0.6px;
+          text-transform: uppercase;
+        }
+        .lf-invoice-rows { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+        .lf-invoice-row {
+          display: flex;
+          justify-content: space-between;
+          gap: 16px;
+          font-size: 15px;
+          line-height: 1.4;
+        }
+        .lf-invoice-row dt { color: var(--color-ink-60); }
+        .lf-invoice-row dd { margin: 0; text-align: right; white-space: nowrap; }
+        .lf-invoice-row.is-discount dt,
+        .lf-invoice-row.is-discount dd { color: #15803d; }
+        .lf-invoice-row.is-total {
+          margin-top: 4px;
+          padding-top: 10px;
+          border-top: 1px solid var(--color-ink-08);
+          font-size: 17px;
+          font-weight: 600;
+        }
+        .lf-invoice-row.is-total dt { color: var(--color-studio-ink); }
+        .lf-invoice-note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--color-ink-60); }
+        .lf-invoice-voucher {
+          margin: 10px 0 0;
+          padding: 0;
+          font: inherit;
+          font-size: 14px;
+          color: #15803d;
+          background: none;
+          border: none;
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          cursor: pointer;
+        }
 
         .lf-submit {
           display: inline-flex;

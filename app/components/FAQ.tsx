@@ -4,33 +4,45 @@ import Section from "./Section";
 const faqs = [
   {
     q: "Apa saja yang perlu saya siapkan?",
-    a: "Anda cukup menyiapkan materi yang sudah tersedia, seperti logo, foto, informasi bisnis, daftar layanan atau produk, dan kontak yang ingin ditampilkan. Jika masih ada materi yang belum lengkap, kami akan membantu mengarahkan kebutuhan kontennya selama proses pengerjaan.",
+    a: "Cukup materi yang sudah Anda punya: logo, foto, dan profil bisnis. Yang belum lengkap, kita susun bersama.",
   },
   {
     q: "Berapa lama website saya selesai?",
-    a: "Waktu pengerjaan menyesuaikan paket dan kebutuhan website Anda. Secara umum, website dapat diselesaikan dalam 2–3 hari untuk paket standar dan 4–5 hari untuk paket yang lebih kompleks, setelah seluruh materi yang dibutuhkan tersedia dan proses pengerjaan dimulai.",
+    a: "Starter selesai dalam 3–4 hari kerja dan Business Website dalam 5–7 hari kerja, dihitung sejak materi Anda lengkap. Waktu pengerjaan paket Custom disepakati sesuai cakupan.",
   },
   {
     q: "Apakah ada biaya tambahan di luar paket?",
-    a: "Harga paket mencakup fitur dan layanan yang tercantum di dalamnya. Jika Anda membutuhkan fitur atau kebutuhan khusus di luar paket, seperti integrasi tertentu atau pengembangan custom, biaya tambahannya akan diinformasikan dan disepakati terlebih dahulu sebelum pengerjaan.",
+    a: "Harga paket sudah termasuk semua fitur yang tertulis. Kalau ada kebutuhan tambahan seperti integrasi, kita bicarakan dulu sebelum mulai.",
   },
   {
     q: "Apakah saya bisa request desain?",
-    a: "Bisa. Desain dapat disesuaikan dengan identitas dan kebutuhan brand Anda, mulai dari gaya visual, warna, tipografi, hingga referensi website yang Anda sukai. Kami akan memastikan desain tetap sesuai dengan tujuan dan kebutuhan bisnis Anda.",
+    a: "Bisa. Bawa referensi website favorit Anda, lalu kami sesuaikan gaya, warna, dan tipografinya dengan brand Anda.",
   },
   {
     q: "Apakah saya bisa melakukan revisi?",
-    a: "Bisa. Setiap paket memiliki jumlah revisi yang berbeda dan akan dijelaskan sejak awal. Revisi dilakukan pada tahap review untuk memastikan hasil akhir sesuai dengan kebutuhan yang telah disepakati.",
+    a: "Bisa. Business Website mendapat 2 kali revisi, dan paket Custom mendapat revisi tanpa batas. Revisi dijalankan pada tahap review.",
   },
   {
     q: "Apakah saya mendapatkan support setelah website selesai?",
-    a: "Ya. Support tersedia melalui WhatsApp dan tiket support selama periode support yang termasuk dalam paket Anda. Untuk kebutuhan setelah periode tersebut, tersedia layanan maintenance yang dapat disesuaikan dengan kebutuhan website Anda.",
+    a: "Ya. Setiap paket mendapat bantuan teknis selama 30 hari setelah website aktif. Hubungi kami lewat WhatsApp. Setelah itu tersedia layanan pemeliharaan.",
   },
   {
     q: "Apakah website dan domain menjadi milik saya?",
-    a: "Ya. Website dan domain merupakan aset bisnis Anda. Kami tidak membuat Anda bergantung pada Bersua untuk memiliki atau mengakses aset tersebut.",
+    a: "Ya. Website dan domain milik Anda, dan Anda bisa mengaksesnya tanpa bergantung pada Bersua.",
   },
 ];
+
+/* FAQPage JSON-LD dibangkitkan dari array `faqs` di atas, jadi teksnya selalu
+ * sama dengan yang terlihat pengunjung (syarat Google untuk rich result). */
+const FAQ_LD = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
 
 export default function FAQ() {
   return (
@@ -40,6 +52,10 @@ export default function FAQ() {
       heading="Yang biasanya ditanyakan."
       surface="white"
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_LD).replace(/</g, "\\u003c") }}
+      />
       <div>
         {faqs.map((f) => (
           <details key={f.q} className="faq-item">

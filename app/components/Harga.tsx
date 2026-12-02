@@ -1,24 +1,35 @@
+"use client";
+
 import Section from "./Section";
 import CTAButton from "./CTAButton";
 import CarouselDots from "./CarouselDots";
+import { openLeadForm } from "./LeadForm";
+import { useVoucher, setVoucher } from "@/app/lib/voucher";
 
-import { CTA_LABEL, WA_DEFAULT, waPackage, waChoosePackage } from "@/app/lib/constants";
+import {
+  CTA_LABEL,
+  WA_DEFAULT,
+  waPackage,
+  waChoosePackage,
+  PRICES,
+  VOUCHER,
+  rupiah,
+} from "@/app/lib/constants";
 
 /* ─── Harga ───────────────────────────────────────────────────────────────────
- * Struktur mengikuti referensi: banner judul di atas, lalu tiga kartu.
+ * Struktur mengikuti referensi: judul di atas, kartu voucher, lalu tiga kartu.
  * Tiap kartu = panel atas (label, nama, harga, deskripsi, tombol) yang terbaca
  * dalam sekali lihat, lalu daftar isi paket dan satu baris syarat di bawahnya.
+ * Harga normal tampil lebih dulu; harga coret baru muncul setelah pengunjung
+ * mengaktifkan voucher (status dibagi dengan LeadForm lewat app/lib/voucher.ts).
  * `id` dipakai untuk tracking (pricing_<id>) — jangan diganti.
- * `paket` harus sama dengan PACKAGE_OPTIONS di constants.ts (dibaca LeadForm).
+ * `paket` harus sama dengan kunci PRICES dan PACKAGE_OPTIONS di constants.ts.
  * --------------------------------------------------------------------------- */
 
 type Plan = {
   id: string;
   step: string;
   title: string;
-  price: string;
-  /** Satuan kecil di samping harga; kosong untuk "Hubungi kami". */
-  priceUnit?: string;
   description: string;
   listLabel: string;
   items: string[];
@@ -34,19 +45,19 @@ const PLANS: Plan[] = [
     id: "launch",
     step: "01 / Mulai",
     title: "Starter",
-    price: "Rp1.000.000",
     description:
-      "Untuk bisnis yang ingin memperkenalkan perusahaan dan produk secara profesional dalam satu halaman.",
+      "Untuk bisnis yang ingin memperkenalkan perusahaan dan produk dalam satu halaman.",
     listLabel: "Yang Anda dapatkan",
     items: [
-      "Website satu halaman hingga 7 bagian",
+      "Website premium satu halaman hingga 7 bagian",
       "Profil bisnis dan produk utama",
-      "Tombol WhatsApp untuk inquiry",
-      "Tampilan optimal di HP dan desktop",
-      "Domain dan hosting 1 tahun",
-      "Website online dan siap digunakan",
+      "Tombol WhatsApp untuk menghubungi bisnis Anda",
+      "Tampilan optimal di ponsel dan desktop",
+      "Domain dan hosting selama 1 tahun",
+      "Bantuan teknis 30 hari setelah website aktif",
+      "SEO dasar",
     ],
-    meta: "Termasuk 1 kali revisi · Estimasi 2–3 hari kerja*",
+    meta: "Pengerjaan 3–4 hari kerja*",
     cta: "Pilih Starter",
     paket: "Starter",
     waMessage: waChoosePackage("Starter"),
@@ -55,21 +66,20 @@ const PLANS: Plan[] = [
     id: "build",
     step: "02 / Tumbuh",
     title: "Business Website",
-    price: "Rp2.500.000",
-    description:
-      "Website profesional dengan CMS untuk mengelola informasi bisnis dan produk secara mandiri.",
+    description: "Untuk usaha yang ingin membangun kredibilitas di mata pelanggan.",
     listLabel: "Semua fitur Starter, ditambah:",
     items: [
-      "Website 3–5 halaman dengan navigasi terstruktur",
-      "CMS untuk mengelola konten website tanpa mengubah kode",
-      "Katalog produk yang dapat diperbarui melalui CMS",
-      "Informasi perusahaan, kapabilitas, dan wilayah distribusi",
+      "Website 5–10 halaman",
+      "Desain lebih khusus dan premium",
+      "Profil perusahaan, tentang kami, layanan, dan kontak",
+      "Katalog produk atau jasa",
       "Formulir permintaan penawaran",
-      "Fondasi SEO on-page dan analytics dasar",
+      "Fondasi SEO on-page dan analitik dasar",
       "2 kali revisi",
-      "Panduan penggunaan CMS dan dukungan pascapeluncuran sesuai cakupan",
+      "Email dengan nama usaha",
+      "Bantuan teknis 30 hari setelah website aktif",
     ],
-    meta: "Estimasi pengerjaan 4–5 hari kerja*",
+    meta: "Pengerjaan 5–7 hari kerja*",
     cta: "Pilih Business Website",
     paket: "Business Website",
     waMessage: waChoosePackage("Business Website"),
@@ -78,32 +88,65 @@ const PLANS: Plan[] = [
   {
     id: "custom",
     step: "03 / Kebutuhan khusus",
-    title: "Custom Digital Solution",
-    price: "Hubungi kami",
-    description: "Untuk kebutuhan digital yang lebih spesifik dari website standar.",
-    listLabel: "Contoh solusi",
+    title: "Custom Premium Website",
+    description: "Untuk perusahaan yang ingin tampil eksklusif di hadapan klien dan mitra.",
+    listLabel: "Yang Anda dapatkan",
     items: [
       "Katalog produk berskala besar",
-      "Sistem pemesanan atau toko online",
-      "Integrasi CRM dan automasi",
-      "Dashboard operasional",
+      "Sistem pemesanan atau toko daring",
+      "Integrasi CMS agar konten dapat dikelola secara mandiri",
+      "Dasbor operasional",
+      "Email dengan nama usaha",
+      "Revisi tanpa batas",
     ],
-    meta: "Scope, harga, dan timeline ditentukan berdasarkan kebutuhan.",
+    meta: "Cakupan, harga akhir, dan waktu pengerjaan disesuaikan dengan kebutuhan.",
     cta: CTA_LABEL,
     paket: "Custom",
-    waMessage: waPackage("Custom Digital Solution"),
+    waMessage: waPackage("Custom Premium Website"),
   },
 ];
 
 function Check() {
   return (
-    <svg className="pr-check" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-      <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <span className="pr-check" aria-hidden="true">
+      <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
+        <path d="M3 8.5l3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+function Price({ paket, voucher }: { paket: string; voucher: boolean }) {
+  const p = PRICES[paket];
+  if (p.from) {
+    return (
+      <>
+        <p className="pr-price">
+          <span className="pr-unit">Mulai dari</span>
+          <span className="pr-amount">{rupiah(p.normal)}</span>
+        </p>
+        <p className={`pr-save${voucher ? " is-on" : ""}`} aria-live="polite">
+          {voucher ? `Diskon hingga ${p.maxDiscountPct}% dengan voucher` : " "}
+        </p>
+      </>
+    );
+  }
+  const on = voucher && p.promo !== undefined;
+  return (
+    <>
+      <p className="pr-price">
+        {on && <s className="pr-strike">{rupiah(p.normal)}</s>}
+        <span className="pr-amount">{rupiah(on ? p.promo! : p.normal)}</span>
+      </p>
+      <p className={`pr-save${on ? " is-on" : ""}`} aria-live="polite">
+        {on ? `Hemat ${rupiah(p.normal - p.promo!)} dengan voucher` : " "}
+      </p>
+    </>
   );
 }
 
 function PlanCard({ plan }: { plan: Plan }) {
+  const voucher = useVoucher(plan.paket);
   return (
     <article className={`pr-card${plan.featured ? " is-featured" : ""}`}>
       <div className="pr-top">
@@ -115,10 +158,7 @@ function PlanCard({ plan }: { plan: Plan }) {
         <h3 className="pr-title">{plan.title}</h3>
         <p className="pr-desc">{plan.description}</p>
 
-        <p className="pr-price">
-          <span className="pr-amount">{plan.price}</span>
-          {plan.priceUnit && <span className="pr-unit">{plan.priceUnit}</span>}
-        </p>
+        <Price paket={plan.paket} voucher={voucher} />
 
         <CTAButton
           location={`pricing_${plan.id}`}
@@ -130,6 +170,8 @@ function PlanCard({ plan }: { plan: Plan }) {
           {plan.cta}
         </CTAButton>
       </div>
+
+      <VoucherStrip paket={plan.paket} id={plan.id} />
 
       <div className="pr-bottom">
         <p className="pr-list-label">{plan.listLabel}</p>
@@ -147,11 +189,60 @@ function PlanCard({ plan }: { plan: Plan }) {
   );
 }
 
+/* Bentuk bintang bergerigi (badge hadiah): 12 lekuk, dihitung sekali di modul. */
+const BURST = Array.from({ length: 96 }, (_, i) => {
+  const t = (i / 96) * Math.PI * 2;
+  const r = 26 + 2.6 * Math.cos(12 * t);
+  return `${(28 + r * Math.cos(t)).toFixed(2)},${(28 + r * Math.sin(t)).toFixed(2)}`;
+}).join(" ");
+
+/* Voucher di tiap kartu: satu klik mengaktifkan harga coret paket itu dan
+ * langsung membuka form leads, yang menampilkan rincian seperti invoice. */
+function VoucherStrip({ paket, id }: { paket: string; id: string }) {
+  const on = useVoucher(paket);
+  const p = PRICES[paket];
+  const benefit = p.from
+    ? `Diskon hingga ${p.maxDiscountPct}% untuk paket Custom`
+    : `Hemat ${rupiah(p.normal - (p.promo ?? p.normal))} untuk paket ${paket}`;
+  return (
+    <button
+      type="button"
+      className={`pr-voucher${on ? " is-on" : ""}`}
+      aria-pressed={on}
+      onClick={() => {
+        /* Klik = voucher aktif + langsung ke form dengan rincian harga */
+        setVoucher(paket, true);
+        openLeadForm({ location: `pricing_${id}_voucher`, paket });
+      }}
+    >
+      <span className="pr-voucher-text">
+        <strong>{on ? "Voucher aktif:" : `${VOUCHER.name}:`}</strong>{" "}
+        <span className="pr-voucher-dash">
+          {on ? "harga sudah dipotong" : benefit}
+        </span>
+        <span className="pr-voucher-until">Berlaku hingga {VOUCHER.until}</span>
+      </span>
+      <span className="pr-voucher-badge" aria-hidden="true">
+        <svg viewBox="0 0 56 56" width="56" height="56">
+          <polygon points={BURST} fill="currentColor" />
+        </svg>
+        <svg className="pr-voucher-glyph" viewBox="0 0 24 24" width="24" height="24" fill="none">
+          {on ? (
+            <path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          ) : (
+            <path d="M20 12v8H4v-8M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          )}
+        </svg>
+      </span>
+    </button>
+  );
+}
+
 export default function Harga() {
   return (
-    <Section id="harga" track="harga" surface="ink">
+    <Section id="harga" track="harga" surface="cream">
       <div className="pr-shell">
-        {/* Banner judul */}
+        {/* Judul */}
         <header className="pr-banner">
           <h2 className="pr-banner-title">
             Pilih solusi yang sesuai{" "}
@@ -159,8 +250,7 @@ export default function Harga() {
             kebutuhan bisnis Anda.
           </h2>
           <p className="pr-banner-sub">
-            Harga jelas di depan. Mulai dari satu halaman, berkembang sesuai
-            kebutuhan bisnis Anda.
+            Mulai dari satu halaman, tambah saat bisnis Anda butuh.
           </p>
         </header>
 
@@ -180,8 +270,8 @@ export default function Harga() {
       />
 
       <p className="pr-footnote">
-        *Estimasi dihitung setelah seluruh materi website diterima. Belum yakin
-        paket mana yang tepat?{" "}
+        *Estimasi mulai setelah materi lengkap. Belum yakin paket mana yang
+        tepat?{" "}
         <CTAButton location="pricing_consult" message={WA_DEFAULT} variant="link">
           {CTA_LABEL}
         </CTAButton>
@@ -194,8 +284,7 @@ export default function Harga() {
         /* Latar hitam menyambung section Contoh hasil kerja di atasnya;
            bingkai tipis transparan menggantikan bingkai abu muda */
         .pr-shell {
-          background: rgba(255, 255, 255, 0.06);
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+          background: #efefe8;
           border-radius: 24px;
           padding: 10px;
         }
@@ -205,16 +294,9 @@ export default function Harga() {
           position: relative;
           overflow: hidden;
           border-radius: 18px;
-          padding: clamp(28px, 4vw, 48px);
-          color: var(--color-card-white);
-          /* Bayangan daun hijau (foto diputar ke landscape: sisi gelap di kiri,
-             tepat di belakang judul putih). Gradasi tipis menjaga teks terbaca. */
-          background-color: #1f3d1f;
-          background-image:
-            linear-gradient(100deg, rgba(10, 30, 12, 0.55) 0%, rgba(10, 30, 12, 0.15) 60%, rgba(10, 30, 12, 0) 100%),
-            url("/img/harga-banner-leaf.webp");
-          background-size: cover;
-          background-position: center 40%;
+          padding: clamp(20px, 3vw, 36px) clamp(16px, 2.4vw, 28px) clamp(18px, 2.4vw, 28px);
+          color: var(--color-studio-ink);
+          background: transparent;
         }
         .pr-banner-title {
           margin: 0;
@@ -228,7 +310,7 @@ export default function Harga() {
           max-width: 30em;
           font-size: 16px;
           line-height: 1.5;
-          color: rgba(255, 255, 255, 0.78);
+          color: var(--color-ink-60);
         }
 
         /* ── Grid kartu ── */
@@ -256,7 +338,7 @@ export default function Harga() {
           background:
             radial-gradient(120% 70% at 85% 0%, rgba(214, 196, 160, 0.38) 0%, rgba(214, 196, 160, 0) 60%),
             linear-gradient(165deg, #4a4843 0%, #262624 45%, #121212 100%);
-          box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+          box-shadow: 0 24px 48px -24px rgba(26, 26, 26, 0.55);
         }
         .is-featured .pr-top {
           background: rgba(255, 255, 255, 0.07);
@@ -321,7 +403,7 @@ export default function Harga() {
           min-height: 4.5em; /* tiga baris — harga & tombol sejajar antar kartu */
         }
         .pr-price {
-          margin: 24px 0 20px;
+          margin: 24px 0 6px;
           display: flex;
           align-items: baseline;
           flex-wrap: wrap;
@@ -335,6 +417,87 @@ export default function Harga() {
           letter-spacing: -0.03em;
         }
         .pr-unit { font-size: 14px; color: var(--color-ink-60); }
+        .is-featured .pr-unit { color: rgba(255, 255, 255, 0.68); }
+        .pr-strike {
+          font-size: 16px;
+          color: var(--color-ink-60);
+          text-decoration-thickness: 1.5px;
+          animation: pr-pop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .is-featured .pr-strike { color: rgba(255, 255, 255, 0.6); }
+        @keyframes pr-pop {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .pr-save {
+          margin: 0 0 16px;
+          min-height: 1.4em;
+          font-size: 13px;
+          line-height: 1.4;
+          color: #15803d;
+          font-weight: 500;
+        }
+        .is-featured .pr-save { color: #86efac; }
+
+        /* ── Voucher di tiap kartu: kotak gelap, teks putih, badge hadiah merah ── */
+        .pr-voucher {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 14px;
+          width: calc(100% - 4px);
+          margin: 10px 2px 0;
+          padding: 14px 14px 14px 18px;
+          font: inherit;
+          text-align: left;
+          color: #fff;
+          background: #2a2a2a;
+          border: none;
+          border-radius: 18px;
+          cursor: pointer;
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+        }
+        .pr-voucher:hover { transform: translateY(-2px); }
+        .pr-voucher:active { transform: scale(0.98); }
+        .is-featured .pr-voucher { background: #1a1a1a; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+        .pr-voucher-text {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          font-size: 16px;
+          line-height: 1.5;
+          color: #fff;
+        }
+        .pr-voucher-text strong { font-weight: 700; }
+        .pr-voucher-dash {
+          text-decoration: underline dashed rgba(255, 255, 255, 0.55);
+          text-decoration-thickness: 1px;
+          text-underline-offset: 5px;
+        }
+        .pr-voucher-text strong,
+        .pr-voucher-dash { display: inline; }
+        .pr-voucher-until {
+          display: block;
+          font-size: 12px;
+          line-height: 1.4;
+          color: rgba(255, 255, 255, 0.55);
+        }
+        .pr-voucher-badge {
+          position: relative;
+          flex: none;
+          width: 56px;
+          height: 56px;
+          color: #f0503c;
+          transition: color 0.3s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .pr-voucher:hover .pr-voucher-badge { transform: rotate(12deg) scale(1.05); }
+        .pr-voucher.is-on .pr-voucher-badge { color: #22a45d; }
+        .pr-voucher-glyph {
+          position: absolute;
+          inset: 0;
+          margin: auto;
+          color: #fff;
+        }
 
         .pr-top a.pr-cta {
           width: 100%;
@@ -372,7 +535,19 @@ export default function Harga() {
           line-height: 1.45;
           color: var(--color-studio-ink);
         }
-        .pr-check { flex: none; margin-top: 3px; }
+        .pr-check {
+          flex: none;
+          margin-top: 1px;
+          width: 20px;
+          height: 20px;
+          border-radius: 9999px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          color: #15803d;
+          background: rgba(22, 163, 74, 0.14);
+        }
+        .is-featured .pr-check { color: #86efac; background: rgba(74, 222, 128, 0.18); }
         .pr-meta {
           margin: auto 0 0;
           padding-top: 22px;
@@ -381,17 +556,13 @@ export default function Harga() {
           color: var(--color-ink-60);
         }
 
-        #harga .pr-footnote .btn-link { color: var(--color-card-white); }
-        #harga .cdots-dot::after { background: rgba(255, 255, 255, 0.25); }
-        #harga .cdots-dot.is-active::after { background: var(--color-card-white); }
-
         .pr-footnote {
           margin: var(--spacing-24) auto 0;
           max-width: 62em;
           text-align: center;
           font-size: 14px;
           line-height: 1.6;
-          color: rgba(255, 255, 255, 0.6);
+          color: var(--color-ink-60);
         }
 
         /* ── Tablet & HP: kartu bertumpuk sesuai urutan 01–03 ── */

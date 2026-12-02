@@ -15,7 +15,7 @@ type Testimonial = {
   project: string;
 };
 
-const TESTIMONIALS: Testimonial[] = [
+export const TESTIMONIALS: Testimonial[] = [
   {
     quote:
       "Dengan adanya website, kami punya kesempatan untuk memperkenalkan Gatra ke pasar yang lebih luas, nggak hanya mengandalkan jangkauan yang sudah ada. Produk batik kami juga bisa ditampilkan dengan lebih profesional, sehingga nilai dan karakter brand bisa tersampaikan dengan lebih baik.",

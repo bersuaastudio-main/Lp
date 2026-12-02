@@ -8,7 +8,6 @@ import Hero from "./components/Hero";
 import Showcase from "./components/Showcase";
 import UntukSiapa from "./components/UntukSiapa";
 import Testimoni from "./components/Testimoni";
-import Tentang from "./components/Tentang";
 import Harga from "./components/Harga";
 import ProseKerja from "./components/ProseKerja";
 import FAQ from "./components/FAQ";
@@ -52,9 +51,6 @@ export default function Home() {
 
         {/* 09 — Pertanyaan */}
         <FAQ />
-
-        {/* Kutipan founder — jembatan personal sebelum ajakan terakhir */}
-        <Tentang />
 
         {/* 10 — Mulai */}
         <CTAPenutup />

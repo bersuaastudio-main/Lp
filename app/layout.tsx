@@ -10,7 +10,7 @@ const inter = Inter({
   display: "swap",
   variable: "--font-inter",
 });
-import { SITE_URL } from "@/app/lib/constants";
+import { CONTACT_EMAIL, HERO_HEADLINE, SITE_URL, WA_NUMBER } from "@/app/lib/constants";
 
 /* ID analytics dibaca dari environment, bukan hardcode. Script hanya dirender
    jika ID-nya terisi — tanpa env, halaman tidak memanggil pihak ketiga sama
@@ -23,17 +23,29 @@ const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 const SITE_NAME = "Bersua";
 
-/* Judul & deskripsi mengikuti positioning hero: kredibilitas digital → pasar global.
+/* Judul & deskripsi mengikuti hero: website profil bisnis untuk empat jenis usaha.
    Title ≤ 60 karakter, description ≤ 155 karakter agar tidak terpotong di Google. */
 const SITE_TITLE = "Bersua — Website Profil Bisnis yang Membangun Kredibilitas";
 const SITE_DESC =
-  "Bersua membantu bisnis Anda tumbuh melalui website profil bisnis profesional yang meningkatkan kredibilitas dan membuka kesempatan menjangkau pasar global.";
+  "Website profil bisnis untuk supplier, brand, hospitality, dan jasa. Tampilkan produk, bangun kepercayaan, dan mudahkan pelanggan menghubungi Anda.";
 
 /* Preview WhatsApp — tautan ini paling sering dibagikan lewat WA (REQ-F8),
    jadi judul preview mengulang headline hero agar konsisten saat dibuka. */
-const OG_TITLE = "Partner membangun website yang tepat untuk bisnis Anda";
+const OG_TITLE = HERO_HEADLINE;
 const OG_DESC =
-  "Website profil bisnis yang membuat calon pelanggan, partner, dan pasar global cukup yakin untuk memulai percakapan dengan Anda.";
+  "Website profesional untuk menampilkan produk, membangun kepercayaan, dan mempermudah calon pelanggan menghubungi Anda.";
+
+/* Data terstruktur organisasi — hanya fakta yang sudah tampil di halaman (nama, URL, kontak). */
+const ORG_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: SITE_NAME,
+  alternateName: "Bersua Lab Studio",
+  url: SITE_URL,
+  email: CONTACT_EMAIL,
+  telephone: "+" + WA_NUMBER,
+  description: SITE_DESC,
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -50,7 +62,7 @@ export const metadata: Metadata = {
     description: OG_DESC,
     images: [
       {
-        url: "/og-image.png",
+        url: "/og-image-v3.png",
         width: 1200,
         height: 630,
         alt: OG_TITLE,
@@ -62,7 +74,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: OG_TITLE,
     description: OG_DESC,
-    images: ["/og-image.png"],
+    images: ["/og-image-v3.png"],
   },
   robots: {
     index: true,
@@ -90,6 +102,11 @@ export default function RootLayout({
   return (
     <html lang="id" className={inter.variable}>
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_LD).replace(/</g, "\\u003c") }}
+        />
+
         {CLARITY_ID && (
           <Script id="ms-clarity" strategy="afterInteractive">
             {`(function(c,l,a,r,i,t,y){

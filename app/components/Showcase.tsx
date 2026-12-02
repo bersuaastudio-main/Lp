@@ -1,427 +1,419 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Section from "./Section";
 import CTAButton from "./CTAButton";
 import { CTA_LABEL, WA_DEFAULT } from "@/app/lib/constants";
 
 /**
- * 04 · Contoh Hasil Kerja — showcase satu panggung besar + tab thumbnail.
+ * 04 · Contoh Hasil Kerja — grid dua kolom yang bersih (gaya referensi "Projects"):
+ * judul besar di kiri, deskripsi di kanan, lalu kartu proyek: gambar, nama,
+ * satu kalimat manfaat, dan tag.
+ *
+ * Dua proyek pilihan (Nusaraya & Gatra) tampil lebih dulu sebagai "Curated
+ * project"; proyek lainnya menyusul di grid, dibuka bertahap lewat "Lihat semua".
  *
  * REQ-C5A.1 — judul memakai "Contoh Hasil Kerja", bukan "Portofolio".
- * REQ-C5A.4 — chip kedua di panggung memuat keputusan desain + alasannya.
+ * REQ-C5A.4 — kalimat di tiap kartu menjelaskan manfaat website bagi calon pembeli.
  * REQ-C5A.5 — tanpa angka hasil / testimoni.
  *
- * Gambar = tangkapan layar hero tiap website (WebP 1600px di /img/porto-web).
- * Gambar memenuhi panggung penuh; tinggi panggung mengikuti rasio gambar aktif
- * (padding-top %, bisa dianimasikan). Keterangan & tab diletakkan di bawah
- * panggung supaya tidak menutupi tangkapan layar.
+ * Gambar = tangkapan layar hero tiap website (WebP di /img/porto-web).
  */
-const demos = [
+type Project = {
+  slug: string;
+  name: string;
+  kind: string;
+  cat: string;
+  img: string;
+  alt: string;
+  line: string;
+};
+
+/* Proyek pilihan — selalu tampil di atas */
+const curated: Project[] = [
   {
-    tab: "Batik",
+    slug: "nusaraya",
+    name: "Nusaraya Vanilla",
+    kind: "Vanili",
+    cat: "Supplier & Distributor",
+    img: "/img/porto-web/nusaraya.webp",
+    alt: "Website Nusaraya Vanilla — eksportir vanili Indonesia",
+    line: "Membantu calon pembeli memahami asal produk dan ketertelusuran vanili sebelum menghubungi supplier.",
+  },
+  {
+    slug: "gatra",
+    name: "Gatra",
+    kind: "Batik Tulis",
+    cat: "Brand & Produk",
     img: "/img/porto-web/gatra-v2.webp",
-    w: 1600,
-    h: 748,
     alt: "Website Gatra — batik tulis & tekstil Indonesia",
-    chip: "Gatra · Batik tulis",
-    decision: "Proses membatik jadi hero — harga premium perlu cerita pembuatannya.",
-  },
-  {
-    tab: "Greenhouse",
-    img: "/img/porto-web/hayati-house.webp",
-    w: 1600,
-    h: 811,
-    alt: "Website Hayati House — solusi greenhouse untuk pertanian modern",
-    chip: "Hayati House · Greenhouse & hidroponik",
-    decision: "Struktur greenhouse nyata di layar pertama — pembeli proyek komersial butuh bukti skala.",
-  },
-  {
-    tab: "Energi",
-    img: "/img/porto-web/aruna-energi.webp",
-    w: 1600,
-    h: 777,
-    alt: "Website Aruna Energi — panel surya Indonesia",
-    chip: "Aruna Energi · Panel surya",
-    decision: "Studi kasus langsung di hero — keputusan investasi energi butuh bukti, bukan janji.",
-  },
-  {
-    tab: "Interior",
-    img: "/img/porto-web/sakhia-v2.webp",
-    w: 1600,
-    h: 765,
-    alt: "Website Sakhia — gorden custom Bali",
-    chip: "Sakhia · Gorden custom, Bali",
-    decision: "Ruang yang sudah jadi lebih dulu dari katalog — orang membeli suasana, bukan kain.",
-  },
-  {
-    tab: "Fashion",
-    img: "/img/porto-web/niken-ecoprint.webp",
-    w: 1600,
-    h: 773,
-    alt: "Website Niken Ecoprint — fashion ecoprint dari Balikpapan",
-    chip: "Niken Ecoprint · Fashion, Balikpapan",
-    decision: "Produk dikenakan, bukan dipajang — berbahasa Inggris untuk pembeli luar negeri.",
-  },
-  {
-    tab: "Agrikultur",
-    img: "/img/porto-web/freshville.webp",
-    w: 1600,
-    h: 750,
-    alt: "Website Freshville — sayuran premium untuk dapur profesional",
-    chip: "Freshville · Sayuran premium B2B",
-    decision: "Segmen pembeli disebut jelas — restoran dan hotel langsung tahu ini untuk mereka.",
-  },
-  {
-    tab: "Travel",
-    img: "/img/porto-web/pesiarkan.webp",
-    w: 1600,
-    h: 900,
-    alt: "Website Pesiarkan — travel agency Yogyakarta",
-    chip: "Pesiarkan · Travel agency, Yogyakarta",
-    decision: "Fajar di Borobudur jadi layar pertama — wisatawan memesan pengalaman, bukan rute.",
-  },
-  {
-    tab: "Jasa",
-    img: "/img/porto-web/psikora-v2.webp",
-    w: 1600,
-    h: 900,
-    alt: "Website Psikora — layanan konseling psikologi",
-    chip: "Psikora · Konseling psikologi",
-    decision: "Wajah yang tenang di depan — calon klien perlu merasa aman sebelum bercerita.",
+    line: "Memperkenalkan proses dan nilai di balik produk batik, sehingga calon pembeli dapat mengenal karakter brand lebih jauh.",
   },
 ];
 
+/* Proyek lainnya — 4 pertama tampil di desktop, 2 di HP, sisanya lewat "Lihat semua" */
+const others: Project[] = [
+  {
+    slug: "hayati",
+    name: "Hayati House",
+    kind: "Greenhouse & Hidroponik",
+    cat: "",
+    img: "/img/porto-web/hayati-house-v2.webp",
+    alt: "Website Hayati House — solusi greenhouse untuk pertanian modern",
+    line: "Memperlihatkan fasilitas dan hasil proyek greenhouse untuk membantu calon pelanggan memahami kapabilitas bisnis.",
+  },
+  {
+    slug: "pesiarkan",
+    name: "Pesiarkan",
+    kind: "Travel Agency",
+    cat: "Hospitality",
+    img: "/img/porto-web/pesiarkan.webp",
+    alt: "Website Pesiarkan — travel agency Yogyakarta",
+    line: "Membantu calon wisatawan mengenal destinasi dan pengalaman wisata sebelum melakukan pemesanan.",
+  },
+  {
+    slug: "psikora",
+    name: "Psikora",
+    kind: "Konseling Psikologi",
+    cat: "Jasa Profesional",
+    img: "/img/porto-web/psikora-v2.webp",
+    alt: "Website Psikora — layanan konseling psikologi",
+    line: "Memudahkan calon klien mengenal layanan konseling dan mendapatkan informasi sebelum memulai konsultasi.",
+  },
+  {
+    slug: "sakhia",
+    name: "Sakhia",
+    kind: "Bali",
+    cat: "Gorden Custom",
+    img: "/img/porto-web/sakhia-v3.webp",
+    alt: "Website Sakhia — gorden custom Bali",
+    line: "Membantu calon pelanggan menemukan inspirasi dan melihat hasil pemasangan sebagai referensi sebelum memesan.",
+  },
+  {
+    slug: "aruna",
+    name: "Aruna Energi",
+    kind: "Panel Surya",
+    cat: "Energi Terbarukan",
+    img: "/img/porto-web/aruna-energi-v2.webp",
+    alt: "Website Aruna Energi — panel surya Indonesia",
+    line: "Memperjelas penawaran solusi energi surya dan membantu calon pelanggan memahami layanan perusahaan.",
+  },
+  {
+    slug: "niken",
+    name: "Niken Ecoprint",
+    kind: "Balikpapan",
+    cat: "Fashion",
+    img: "/img/porto-web/niken-ecoprint.webp",
+    alt: "Website Niken Ecoprint — fashion ecoprint dari Balikpapan",
+    line: "Memperluas jangkauan presentasi produk melalui website berbahasa Inggris untuk calon pembeli internasional.",
+  },
+  {
+    slug: "freshville",
+    name: "Freshville",
+    kind: "Sayuran Premium",
+    cat: "Supplier B2B",
+    img: "/img/porto-web/freshville.webp",
+    alt: "Website Freshville — sayuran premium untuk dapur profesional",
+    line: "Memperjelas target pasar restoran dan hotel, sehingga calon mitra lebih mudah mengenali relevansi produk Freshville.",
+  },
+];
+
+const TOTAL = curated.length + others.length;
+/** Banyak proyek "lainnya" yang tampil sebelum "Lihat semua" di HP (CSS memakai angka ini) */
+const MOBILE_VISIBLE = 2;
+
 const SELECT_EVENT = "showcase:select";
 
-/** Dipanggil dari section lain (kartu Untuk Siapa): gulir ke Featured Project
- *  dan aktifkan tab portofolio ke-`index`. */
-export function selectShowcase(index: number) {
-  window.dispatchEvent(new CustomEvent<number>(SELECT_EVENT, { detail: index }));
-  document.getElementById("contoh")?.scrollIntoView({ behavior: "smooth", block: "start" });
+/** Dipanggil dari section lain (kartu Untuk Siapa): gulir ke proyek dengan
+ *  `slug` itu dan beri sorotan singkat. */
+export function selectShowcase(slug: string) {
+  window.dispatchEvent(new CustomEvent<string>(SELECT_EVENT, { detail: slug }));
 }
 
-/** Lama tiap slide sebelum pindah otomatis */
-const SLIDE_MS = 6000;
+function Card({ p, flash, isCurated }: { p: Project; flash: boolean; isCurated?: boolean }) {
+  return (
+    <li
+      id={"proyek-" + p.slug}
+      className={"sc-card" + (isCurated ? " sc-card--curated" : "") + (flash ? " is-flash" : "")}
+    >
+      <div className="sc-media">
+        <Image
+          src={p.img}
+          alt={p.alt}
+          fill
+          sizes="(max-width: 767px) 92vw, 620px"
+          unoptimized
+          priority={!!isCurated}
+          className="sc-img"
+        />
+        {isCurated && <span className="sc-badge">Curated</span>}
+        <span className="sc-corner" aria-hidden="true" />
+      </div>
+      <h3 className="sc-name">{p.name}</h3>
+      <p className="sc-line">{p.line}</p>
+      <ul className="sc-tags">
+        {p.cat && <li>{p.cat}</li>}
+        <li>{p.kind}</li>
+      </ul>
+    </li>
+  );
+}
 
 export default function Showcase() {
-  const [active, setActive] = useState(0);
-  /* Begitu pengunjung memakai tab (klik/sentuh/geser), ganti otomatis berhenti —
-     di HP tidak ada hover, jadi tanpa ini baris tab terus ditarik maju. */
-  const [paused, setPaused] = useState(false);
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
 
-  /* Di HP baris tab bisa digeser. Gulir HANYA bila tab aktif tertutup, dan cukup
-     sampai terlihat — tidak memaksa ke tepi kiri (yang dulu membuat tab
-     sebelumnya hilang dari layar). Posisi dihitung dari getBoundingClientRect,
-     karena offsetLeft relatif ke ancestor lain, bukan ke baris tab.
-     Gulir langsung (tanpa behavior "smooth"): smooth + scroll-snap tidak
-     bergerak sama sekali di sebagian browser HP. */
   useEffect(() => {
-    const box = tabsRef.current;
-    const tab = box?.children[active] as HTMLElement | undefined;
-    if (!box || !tab || box.scrollWidth <= box.clientWidth) return;
-    const b = box.getBoundingClientRect();
-    const t = tab.getBoundingClientRect();
-    const pad = 12;
-    if (t.left < b.left) {
-      box.scrollBy({ left: t.left - b.left - pad });
-    } else if (t.right > b.right) {
-      box.scrollBy({ left: t.right - b.right + pad });
-    }
-  }, [active]);
-
-  /* Pilihan tab dari kartu Untuk Siapa */
-  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onSelect = (e: Event) => {
-      setActive((e as CustomEvent<number>).detail);
-      setPaused(true);
+      const slug = (e as CustomEvent<string>).detail;
+      /* Buka daftar hanya bila kartu tujuannya memang tersembunyi (offsetParent null) */
+      if (document.getElementById("proyek-" + slug)?.offsetParent === null) setOpen(true);
+      setFlash(slug);
+      /* Dua frame: beri waktu kartu yang tadinya tersembunyi muncul sebelum digulir */
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          document
+            .getElementById("proyek-" + slug)
+            ?.scrollIntoView({ behavior: "smooth", block: "center" })
+        )
+      );
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => setFlash(null), 2200);
     };
     window.addEventListener(SELECT_EVENT, onSelect);
-    return () => window.removeEventListener(SELECT_EVENT, onSelect);
+    return () => {
+      window.removeEventListener(SELECT_EVENT, onSelect);
+      if (timer) clearTimeout(timer);
+    };
   }, []);
 
-  /* Autoplay dimatikan untuk pengguna yang meminta gerak minimal */
-  const next = () => setActive((i) => (i + 1) % demos.length);
-  const current = demos[active];
-
   return (
-    <Section
-      id="contoh"
-      track="demo"
-      heading="Contoh hasil kerja"
-      surface="ink"
-    >
-      <div className={`sc-wrap${paused ? " is-paused" : ""}`}>
-        <div
-          className="sc-stage"
-          aria-roledescription="carousel"
-          aria-label="Contoh hasil kerja"
-          style={{ paddingTop: `${(current.h / current.w) * 100}%` }}
-        >
-          {/* Slide ditumpuk; hanya yang aktif terlihat (crossfade) */}
-          {demos.map((d, i) => (
-            <div
-              key={d.tab}
-              className={`sc-slide${i === active ? " is-active" : ""}`}
-              aria-hidden={i !== active}
-            >
-              <Image
-                src={d.img}
-                alt={d.alt}
-                fill
-                sizes="(max-width: 768px) 100vw, 1240px"
-                unoptimized
-                priority={i === 0}
-                className="sc-img"
-              />
-            </div>
-          ))}
-        </div>
+    <Section id="contoh" track="demo" surface="cream">
+      <header className="sc-head">
+        <h2 className="sc-title">Contoh hasil kerja</h2>
+        <p className="sc-desc">
+          Website yang dirancang berdasarkan kebutuhan bisnis.
+        </p>
+      </header>
 
-        <div className="sc-meta">
-          {/* Keterangan — key memicu ulang animasi masuk tiap ganti slide */}
-          <div className="sc-caption" key={active} aria-live="polite">
-            <p className="sc-name">{current.chip}</p>
-            <p className="sc-decision">{current.decision}</p>
-          </div>
-
-          {/* Tab thumbnail — garis progres di bawah yang aktif */}
-          <div
-            className="sc-tabs"
-            role="tablist"
-            ref={tabsRef}
-            onPointerDown={() => setPaused(true)}
-          >
-            {demos.map((d, i) => (
-              <button
-                key={d.tab}
-                type="button"
-                role="tab"
-                aria-selected={i === active}
-                className={`sc-tab${i === active ? " is-active" : ""}`}
-                onClick={() => {
-                  setActive(i);
-                  setPaused(true);
-                }}
-              >
-                <span className="sc-thumb">
-                  <Image src={d.img} alt="" fill sizes="140px" unoptimized className="sc-thumb-img" />
-                </span>
-                <span className="sc-tab-label">{d.tab}</span>
-                <span className="sc-progress" aria-hidden="true">
-                  {i === active && (
-                    <span
-                      key={active}
-                      className="sc-progress-bar"
-                      onAnimationEnd={next}
-                    />
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* Proyek pilihan */}
+      <div className="sc-label">
+        <span>Curated project</span>
+        <span>{String(curated.length).padStart(2, "0")}</span>
       </div>
+      <ul className="sc-grid">
+        {curated.map((p) => (
+          <Card key={p.slug} p={p} flash={flash === p.slug} isCurated />
+        ))}
+      </ul>
 
-      {/* Zona "sudah yakin" — satu pintu ke WhatsApp setelah bukti terkuat */}
-      <div className="sc-cta">
-        <CTAButton location="showcase" message={WA_DEFAULT} inverted>
+      {/* Proyek lainnya */}
+      <div className="sc-label sc-label--second">
+        <span>Proyek lainnya</span>
+        <span>{String(others.length).padStart(2, "0")}</span>
+      </div>
+      <ul className={"sc-grid sc-grid--more" + (open ? " is-open" : "")}>
+        {others.map((p) => (
+          <Card key={p.slug} p={p} flash={flash === p.slug} />
+        ))}
+      </ul>
+
+      {/* Satu pintu ke konsultasi setelah bukti terkuat */}
+      <div className="sc-actions">
+        {!open && (
+          <button type="button" className="sc-more" onClick={() => setOpen(true)}>
+            Lihat semua {TOTAL} proyek
+          </button>
+        )}
+        <CTAButton location="showcase" message={WA_DEFAULT}>
           {CTA_LABEL}
         </CTAButton>
       </div>
 
       <style>{`
-        /* Tinggi panggung = lebar × rasio gambar aktif (padding-top di inline
-           style). padding beranimasi, jadi pergantian rasio terasa mulus. */
-        .sc-stage {
+        /* Garis tipis di batas atas section — pemisah dari Untuk Siapa (sama-sama krem) */
+        #contoh { border-top: 1px solid var(--color-ink-08); }
+
+        /* ── Header: judul kiri, deskripsi kanan, garis tipis di bawah ── */
+        .sc-head {
+          display: grid;
+          grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+          gap: 24px 48px;
+          align-items: start;
+          padding-bottom: clamp(28px, 3.5vw, 48px);
+          margin-bottom: clamp(28px, 3.5vw, 48px);
+          border-bottom: 1px solid rgba(26, 26, 26, 0.12);
+        }
+        .sc-title {
+          margin: 0;
+          /* Sama dengan headline hero (ukuran, bobot, tracking): tidak boleh lebih besar */
+          font-size: clamp(34px, min(3.6vw, 6.8vh), 64px);
+          font-weight: 400;
+          line-height: 1.02;
+          letter-spacing: -0.035em;
+          color: var(--color-studio-ink);
+          text-wrap: balance;
+        }
+        .sc-desc {
+          margin: 0;
+          padding-top: clamp(6px, 1.2vw, 18px);
+          max-width: 26em;
+          font-size: 16px;
+          line-height: 1.55;
+          color: var(--color-ink-60);
+        }
+
+        /* ── Label kelompok: "Curated project 02" / "Proyek lainnya 07" ── */
+        .sc-label {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          margin: 0 0 clamp(18px, 2vw, 26px);
+          font-size: 12px;
+          line-height: 1;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--color-ink-60);
+        }
+        .sc-label span:first-child { color: var(--color-studio-ink); font-weight: 500; }
+        .sc-label--second {
+          margin-top: clamp(56px, 7vw, 104px);
+          padding-top: clamp(18px, 2vw, 26px);
+          border-top: 1px solid rgba(26, 26, 26, 0.12);
+        }
+
+        /* ── Grid dua kolom, jarak vertikal lega ── */
+        .sc-grid {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          column-gap: clamp(12px, 1.2vw, 20px);
+          row-gap: clamp(44px, 5.2vw, 80px);
+        }
+        .sc-card { margin: 0; scroll-margin-top: 120px; }
+
+        .sc-media {
           position: relative;
-          height: 0;
-          border-radius: var(--radius-xl);
+          /* Sama dengan rasio tangkapan layar (2:1) — teks di sisi kiri hero tidak terpotong */
+          aspect-ratio: 2 / 1;
           overflow: hidden;
-          background: #0d0d0d;
-          isolation: isolate;
-          transition: padding-top 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+          border-radius: 4px;
+          background: #e9e9e2;
+          transition: box-shadow 0.4s ease;
         }
-
-        .sc-slide {
-          position: absolute;
-          inset: 0;
-          opacity: 0;
-          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .sc-slide.is-active { opacity: 1; }
-
-        /* Gambar memenuhi panggung penuh — rasionya sama, jadi tidak ter-crop */
         .sc-img {
           object-fit: cover;
-          border-radius: 0;
-          transform: scale(1.02);
-          transition: transform 6s linear;
+          object-position: center top;
+          transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
         }
-
-        .sc-slide.is-active .sc-img { transform: scale(1); }
-
-        .sc-cta {
-          display: flex;
-          justify-content: center;
-          margin-top: clamp(40px, 5vw, 64px);
+        .sc-card:hover .sc-img { transform: scale(1.035); }
+        /* Penanda pojok kecil (pengganti aksen oranye referensi) */
+        .sc-corner {
+          position: absolute;
+          top: 14px;
+          right: 14px;
+          width: 9px;
+          height: 9px;
+          border-top: 2px solid #fff;
+          border-right: 2px solid #fff;
+          filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.45));
         }
-
-        @media (max-width: 480px) {
-          .sc-cta a { width: 100%; }
+        .sc-badge {
+          position: absolute;
+          left: 14px;
+          bottom: 14px;
+          padding: 7px 12px;
+          border-radius: 9999px;
+          background: var(--color-card-white);
+          color: var(--color-studio-ink);
+          font-size: 11px;
+          line-height: 1;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
         }
-
-        /* ── Bar bawah: keterangan kiri · tab kanan ── */
-        .sc-meta {
-          display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          gap: var(--spacing-32);
-          margin-top: var(--spacing-24);
-        }
-
-        .sc-caption {
-          max-width: 400px;
-          animation: sc-chip-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
+        .sc-card.is-flash .sc-media { box-shadow: 0 0 0 3px var(--color-studio-ink); }
 
         .sc-name {
-          font-size: clamp(17px, 1.4vw, 20px);
-          line-height: 1.35;
-          letter-spacing: -0.3px;
-          color: var(--color-card-white);
-          margin-bottom: 6px;
+          margin: clamp(20px, 2vw, 28px) 0 0;
+          font-size: clamp(20px, 1.9vw, 26px);
+          font-weight: 500;
+          line-height: 1.2;
+          letter-spacing: -0.02em;
+          color: var(--color-studio-ink);
         }
-
-        .sc-decision {
+        .sc-card--curated .sc-name { font-size: clamp(24px, 2.4vw, 34px); }
+        .sc-line {
+          margin: 10px 0 0;
+          max-width: 34em;
           font-size: 15px;
           line-height: 1.5;
-          letter-spacing: -0.2px;
-          color: rgba(255, 255, 255, 0.65);
+          color: var(--color-ink-60);
         }
-
-        @keyframes sc-chip-in {
-          from { opacity: 0; transform: translateY(10px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .sc-tabs {
-          display: flex;
-          gap: 10px;
-          flex-shrink: 0;
-        }
-
-        .sc-tab {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 6px;
-          background: none;
-          border: none;
+        .sc-tags {
+          list-style: none;
+          margin: 18px 0 0;
           padding: 0;
-          cursor: pointer;
-          color: rgba(255, 255, 255, 0.55);
-          -webkit-tap-highlight-color: transparent;
-          transition: color 0.3s ease;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
         }
-
-        .sc-tab:hover { color: var(--color-card-white); }
-
-        .sc-tab.is-active { color: var(--color-card-white); }
-
-        .sc-tab-label {
-          font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        .sc-tags li {
           font-size: 11px;
-          font-weight: 400;
-          letter-spacing: 0.6px;
+          line-height: 1;
+          letter-spacing: 0.04em;
           text-transform: uppercase;
+          padding: 8px 12px;
+          border: 1px solid var(--color-ink-20);
+          border-radius: 9999px;
+          color: var(--color-studio-ink);
         }
 
-        .sc-thumb {
-          position: relative;
-          display: block;
-          width: clamp(56px, 5vw, 84px); /* 8 tab tetap muat di samping keterangan */
-          aspect-ratio: 16 / 9;
-          border-radius: 4px;
-          overflow: hidden;
-          opacity: 0.5;
-          transition: opacity 0.3s ease;
+        /* Sebelum "Lihat semua": desktop menampilkan 4 proyek lainnya */
+        .sc-grid--more:not(.is-open) .sc-card:nth-child(n + 5) { display: none; }
+
+        .sc-actions {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 12px;
+          margin-top: clamp(40px, 5vw, 72px);
         }
-
-        .sc-thumb-img { object-fit: cover; }
-
-        .sc-tab:hover .sc-thumb,
-        .sc-tab.is-active .sc-thumb { opacity: 1; }
-
-        .sc-progress {
-          display: block;
-          width: 100%;
-          height: 2px;
-          border-radius: 2px;
-          overflow: hidden;
-          background: rgba(255, 255, 255, 0.18);
+        .sc-more {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 48px;
+          padding: 14px var(--spacing-32);
+          border: 1px solid var(--color-studio-ink);
+          border-radius: var(--radius-lg);
+          background: transparent;
+          color: var(--color-studio-ink);
+          font: inherit;
+          font-size: var(--text-body);
+          line-height: 1;
+          letter-spacing: -0.3px;
+          cursor: pointer;
+          transition: background-color 0.2s ease, color 0.2s ease;
         }
+        .sc-more:hover { background: var(--color-studio-ink); color: var(--color-card-white); }
 
-        .sc-tab:not(.is-active) .sc-progress { background: transparent; }
-
-        .sc-progress-bar {
-          display: block;
-          height: 100%;
-          background: var(--color-card-white);
-          transform-origin: left;
-          animation: sc-progress ${SLIDE_MS}ms linear both;
-        }
-
-        /* Berhenti saat kursor di panggung/tab — beri waktu membaca */
-        .sc-wrap:hover .sc-progress-bar { animation-play-state: paused; }
-
-        /* Setelah dipakai pengunjung: tanpa ganti otomatis, garis aktif penuh */
-        .sc-wrap.is-paused .sc-progress-bar { animation: none; transform: scaleX(1); }
-
-
-        @keyframes sc-progress {
-          from { transform: scaleX(0); }
-          to   { transform: scaleX(1); }
-        }
-
-        .sc-tab:focus-visible {
-          outline: 2px solid var(--color-card-white);
-          outline-offset: 4px;
-        }
-
-        /* Tablet: keterangan di atas, tab di bawahnya */
-        @media (max-width: 1023px) {
-          .sc-meta { flex-direction: column; gap: var(--spacing-16); }
-          .sc-caption { max-width: none; }
-        }
-
-        /* Mobile: 8 tab tidak muat — baris digeser horizontal */
-        @media (max-width: 640px) {
-          .sc-tabs {
-            align-self: stretch;
-            gap: 8px;
-            overflow-x: auto;
-            scroll-snap-type: x proximity;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior-x: contain;
-            scrollbar-width: none;
-          }
-          .sc-tabs::-webkit-scrollbar { display: none; }
-          .sc-tab { flex-shrink: 0; scroll-snap-align: start; }
-          .sc-thumb { width: 80px; }
-          .sc-tab-label { font-size: 11px; letter-spacing: 0; }
+        @media (max-width: 767px) {
+          .sc-head { grid-template-columns: 1fr; gap: 16px; }
+          .sc-grid { grid-template-columns: 1fr; }
+          /* HP: ${MOBILE_VISIBLE} proyek lainnya dulu, sisanya lewat "Lihat semua" */
+          .sc-grid--more:not(.is-open) .sc-card:nth-child(n + ${MOBILE_VISIBLE + 1}) { display: none; }
+          .sc-actions { flex-direction: column; }
+          .sc-actions a, .sc-more { width: 100%; }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .sc-stage { transition: none; }
-          .sc-img { transition: none; transform: none; }
-          /* Tanpa animasi progres = tanpa ganti slide otomatis. !important
-             mengalahkan aturan global yang memendekkan durasi jadi 0.01ms
-             (yang justru akan membuat slide berganti terus-menerus). */
-          .sc-progress-bar { animation: none !important; transform: scaleX(1); }
+          .sc-img { transition: none; }
+          .sc-card:hover .sc-img { transform: none; }
         }
       `}</style>
     </Section>

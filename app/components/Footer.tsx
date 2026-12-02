@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { WA_NUMBER } from "@/app/lib/constants";
+import { CONTACT_EMAIL, WA_NUMBER } from "@/app/lib/constants";
 import FooterWALink from "./FooterWALink";
 
 /**
@@ -17,7 +17,6 @@ const FOOTER_LINKS = [
 
 /* TODO: isi email & tautan sosial asli sebelum launch ("#" = placeholder).
    Hapus entri sosial yang tidak dipakai. */
-const CONTACT_EMAIL = "hello@bersua.space";
 
 /* Isi `href` dengan URL profil asli. Ikon dengan href "#" disembunyikan otomatis —
  * tautan mati lebih merusak kepercayaan daripada tidak ada ikon sama sekali. */

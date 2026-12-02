@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { selectShowcase } from "./Showcase";
 import CarouselDots from "./CarouselDots";
@@ -46,46 +47,112 @@ const ICONS: Record<string, React.ReactNode> = {
   ),
 };
 
-/* `tab` = indeks portofolio di Showcase yang dibuka saat kartu diklik */
+/* `project` = nama proyek di portofolio yang disorot saat kartu diklik */
 const jenis = [
   {
     id: "brand-produk",
     icon: "brand",
     img: "/img/bbrand.webp",
     lead: "Brand dan produk",
-    body: "Bangun persepsi produk yang lebih kuat melalui presentasi yang profesional, informasi yang jelas, dan cerita di balik setiap keunggulannya.",
-    tab: 0, // Gatra
+    body: "Biarkan cerita di balik produk Anda ikut tampil, bersama informasi yang jelas.",
+    project: "gatra",
   },
   {
     id: "hospitality-properti",
     icon: "hospitality",
     img: "/img/Hospitality.webp",
     lead: "Hospitality dan properti",
-    body: "Sebelum memesan, tamu ingin tahu apa yang akan mereka dapatkan. Hadirkan gambaran suasana, fasilitas, dan lokasi secara meyakinkan.",
-    tab: 6, // Pesiarkan
+    body: "Sebelum memesan, tamu ingin membayangkan suasananya. Tampilkan fasilitas dan lokasi dengan jelas.",
+    project: "pesiarkan",
   },
   {
     id: "supplier-distributor",
     icon: "supplier",
     img: "/img/supplier-distributor.webp",
     lead: "Supplier dan distributor",
-    body: "Permudah calon mitra mengevaluasi bisnis Anda melalui katalog produk, informasi perusahaan, dan kapabilitas pasokan dalam satu tempat.",
-    tab: 1, // Hayati House
+    body: "Calon mitra menemukan katalog, profil perusahaan, dan kapabilitas pasokan Anda di satu tempat.",
+    project: "nusaraya",
   },
   {
     id: "jasa-profesional",
     icon: "jasa",
     img: "/img/Services.webp",
     lead: "Jasa profesional",
-    body: "Bangun kepercayaan sejak interaksi pertama melalui penjelasan layanan yang terarah, portofolio relevan, dan proses kerja yang transparan.",
-    tab: 7, // Psikora
+    body: "Calon klien melihat layanan, portofolio, dan cara kerja Anda sejak awal.",
+    project: "psikora",
   },
 ];
 
+/* Titik tambat di tutup laptop pada foto (piksel asli 1086×1448), satu per kartu.
+ * Kiri → bagian kiri tutup laptop, kanan → bagian kanan. */
+const IMG_W = 1086;
+const IMG_H = 1448;
+const ANCHORS: Record<string, [number, number]> = {
+  "brand-produk": [262, 770],
+  "hospitality-properti": [300, 890],
+  "supplier-distributor": [548, 770],
+  "jasa-profesional": [575, 880],
+};
+
+type Connector = { id: string; d: string; sx: number; sy: number; ex: number; ey: number };
+
 export default function UntukSiapa() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<{ w: number; h: number; items: Connector[] } | null>(null);
+
+  /* Garis titik-titik dari tepi dalam tiap kartu ke laptop. Posisi dihitung dari
+   * ukuran nyata foto (object-fit: contain) dan kartu, jadi tetap pas di semua
+   * lebar layar. Di tablet/HP kartu bertumpuk, garis tidak dipakai. */
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const compute = () => {
+      if (window.matchMedia("(max-width: 1100px)").matches) {
+        setLines(null);
+        return;
+      }
+      const img = stage.querySelector<HTMLElement>(".us-bg");
+      if (!img) return;
+      const sr = stage.getBoundingClientRect();
+      const ir = img.getBoundingClientRect();
+      const scale = Math.min(ir.width / IMG_W, ir.height / IMG_H);
+      const left = ir.left - sr.left + (ir.width - IMG_W * scale) / 2;
+      const top = ir.top - sr.top + (ir.height - IMG_H * scale);
+      const items: Connector[] = [];
+      for (const [id, [ax, ay]] of Object.entries(ANCHORS)) {
+        const card = document.getElementById(id);
+        if (!card) continue;
+        const cr = card.getBoundingClientRect();
+        const isLeft = cr.left + cr.width / 2 < sr.left + sr.width / 2;
+        const sx = (isLeft ? cr.right : cr.left) - sr.left;
+        const sy = cr.top - sr.top + cr.height / 2;
+        const ex = left + ax * scale;
+        const ey = top + ay * scale;
+        const dx = (ex - sx) * 0.5;
+        items.push({ id, sx, sy, ex, ey, d: "M" + sx + " " + sy + " C" + (sx + dx) + " " + sy + " " + (ex - dx) + " " + ey + " " + ex + " " + ey });
+      }
+      const next = { w: Math.round(sr.width), h: Math.round(sr.height), items };
+      setLines((prev) =>
+        prev && prev.w === next.w && prev.h === next.h && prev.items.length === items.length &&
+        prev.items.every((it, i) => Math.abs(it.sx - items[i].sx) < 0.5 && Math.abs(it.sy - items[i].sy) < 0.5 && Math.abs(it.ex - items[i].ex) < 0.5 && Math.abs(it.ey - items[i].ey) < 0.5)
+          ? prev
+          : next
+      );
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    ro.observe(stage);
+    stage.querySelectorAll(".us-card").forEach((c) => ro.observe(c));
+    window.addEventListener("resize", compute);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", compute);
+    };
+  }, []);
+
   return (
     <section id="untuk-siapa" data-track-section="untuk_siapa" className="us-sec">
-      <div className="us-stage">
+      <div className="us-stage" ref={stageRef}>
         <Image
           src="/img/untuk-siapa-person-cream.webp"
           alt=""
@@ -99,6 +166,26 @@ export default function UntukSiapa() {
           <h2 className="us-heading">Untuk bisnis seperti apa Bersua bekerja?</h2>
         </header>
 
+        {lines && (
+          <svg
+            className="us-lines"
+            width={lines.w}
+            height={lines.h}
+            viewBox={"0 0 " + lines.w + " " + lines.h}
+            aria-hidden="true"
+          >
+            {lines.items.map((l) => (
+              <g key={l.id}>
+                <path d={l.d} className="us-line-halo" />
+                <path d={l.d} className="us-line" />
+                <circle cx={l.sx} cy={l.sy} r="4" className="us-dot" />
+                <circle cx={l.ex} cy={l.ey} r="11" className="us-ring" />
+                <circle cx={l.ex} cy={l.ey} r="4.5" className="us-dot" />
+              </g>
+            ))}
+          </svg>
+        )}
+
         <div className="us-floats" id="us-floats">
           {jenis.map((k, i) => (
             <a
@@ -108,7 +195,7 @@ export default function UntukSiapa() {
               className={`us-card us-pos-${i + 1}`}
               onClick={(e) => {
                 e.preventDefault();
-                selectShowcase(k.tab);
+                selectShowcase(k.project);
               }}
             >
               <span className="us-thumb">
@@ -144,8 +231,8 @@ export default function UntukSiapa() {
       <style>{`
         .us-sec {
           position: relative;
-          background: var(--color-studio-ink); /* sama dengan section Showcase di bawahnya */
-          color: var(--color-card-white);
+          background: var(--color-cream-paper); /* sama dengan portofolio di bawahnya */
+          color: var(--color-studio-ink);
         }
 
         .us-stage {
@@ -202,10 +289,10 @@ export default function UntukSiapa() {
           pointer-events: none;
           background: linear-gradient(
             180deg,
-            rgba(26, 26, 26, 0) 0%,
-            rgba(26, 26, 26, 0.55) 45%,
-            rgba(26, 26, 26, 0.9) 75%,
-            #1a1a1a 100%
+            rgba(248, 248, 242, 0) 0%,
+            rgba(248, 248, 242, 0.7) 50%,
+            rgba(248, 248, 242, 0.95) 80%,
+            #f8f8f2 100%
           );
         }
 
@@ -215,6 +302,10 @@ export default function UntukSiapa() {
           z-index: 2;
           position: relative;
           flex: 1;
+          /* Kolom kartu dirapatkan ke tengah (maks 1240px), sisa ruang di antaranya
+             untuk garis penghubung ke laptop */
+          width: min(1240px, 94%);
+          align-self: center;
           pointer-events: none;
           display: grid;
           grid-template-columns: auto 1fr auto;
@@ -222,7 +313,7 @@ export default function UntukSiapa() {
           align-items: start;
           column-gap: 24px;
           row-gap: 16px;
-          padding: 24px 3% 56px;
+          padding: 24px 0 56px;
         }
 
         .us-card {
@@ -236,18 +327,50 @@ export default function UntukSiapa() {
           box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.55);
           pointer-events: auto;
           scroll-margin-top: calc(var(--nav-height) + 16px);
-          animation: us-float 7s ease-in-out infinite;
         }
 
         /* Posisi: dua di kiri, dua di kanan — menjauhi layar & sosok di tengah */
         .us-pos-1 { grid-column: 1; grid-row: 2; }
-        .us-pos-2 { grid-column: 1; grid-row: 3; margin-left: 28px; animation-delay: -2.5s; }
-        .us-pos-3 { grid-column: 3; grid-row: 2; justify-self: end; margin-right: 28px; animation-delay: -1.2s; }
-        .us-pos-4 { grid-column: 3; grid-row: 3; justify-self: end; animation-delay: -4s; }
+        .us-pos-2 { grid-column: 1; grid-row: 3; margin-left: 28px; }
+        .us-pos-3 { grid-column: 3; grid-row: 2; justify-self: end; margin-right: 28px; }
+        .us-pos-4 { grid-column: 3; grid-row: 3; justify-self: end; }
 
-        @keyframes us-float {
-          0%, 100% { transform: translateY(0); }
-          50%      { transform: translateY(-8px); }
+        /* ── Garis titik-titik kartu → laptop ── */
+        .us-lines {
+          position: absolute;
+          inset: 0;
+          z-index: 2; /* di bawah kartu (.us-floats menyusul di DOM), di atas foto */
+          pointer-events: none;
+          overflow: visible;
+        }
+        /* Dua lapis: titik putih besar di bawah, titik hitam kecil di atas —
+           terbaca baik di latar krem maupun di kaos hitam */
+        .us-line-halo {
+          fill: none;
+          stroke: #fff;
+          stroke-width: 6;
+          stroke-linecap: round;
+          stroke-dasharray: 0 10;
+        }
+        .us-line {
+          fill: none;
+          stroke: var(--color-studio-ink);
+          stroke-width: 2.4;
+          stroke-linecap: round;
+          stroke-dasharray: 0 10;
+        }
+        .us-dot { fill: var(--color-studio-ink); stroke: #fff; stroke-width: 2; }
+        .us-ring {
+          fill: rgba(26, 26, 26, 0.1);
+          stroke: rgba(26, 26, 26, 0.35);
+          stroke-width: 1;
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: us-pulse 2.6s ease-in-out infinite;
+        }
+        @keyframes us-pulse {
+          0%, 100% { transform: scale(0.8); opacity: 0.5; }
+          50%      { transform: scale(1); opacity: 1; }
         }
 
         .us-card-head {
@@ -373,7 +496,10 @@ export default function UntukSiapa() {
             height: 160px;
           }
 
+          .us-lines { display: none; }
           .us-floats {
+            width: auto;
+            align-self: auto;
             position: relative;
             inset: auto;
             display: grid;
@@ -408,8 +534,6 @@ export default function UntukSiapa() {
           .us-floats::-webkit-scrollbar { display: none; }
           .us-card { flex: 0 0 82%; scroll-snap-align: center; }
           #untuk-siapa .cdots { padding-bottom: var(--spacing-48); }
-          #untuk-siapa .cdots-dot::after { background: rgba(255, 255, 255, 0.3); }
-          #untuk-siapa .cdots-dot.is-active::after { background: var(--color-card-white); }
         }
 
         @media (max-width: 640px) {
@@ -422,7 +546,7 @@ export default function UntukSiapa() {
         }
 
         @media (prefers-reduced-motion: reduce) {
-          .us-card { animation: none; }
+          .us-ring { animation: none; }
         }
       `}</style>
     </section>

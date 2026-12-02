@@ -12,18 +12,18 @@ import { CTA_LABEL, WA_DEFAULT } from "@/app/lib/constants";
  */
 const steps = [
   {
-    title: "1. Ceritakan bisnis Anda",
-    line: "Kami pelajari bisnis, pelanggan, dan kebutuhan Anda untuk menentukan website yang tepat.",
+    title: "1. Memahami Kebutuhan Bisnis",
+    line: "Mempelajari bisnis dan kebutuhan Anda untuk menentukan arah website yang tepat.",
     visual: "chat",
   },
   {
-    title: "2. Rancang & Bangun Website",
-    line: "Struktur, konten, dan desain disesuaikan dengan bisnis Anda agar calon pelanggan lebih mudah memahami produk dan layanan Anda.",
+    title: "2. Merancang & Membuat Website",
+    line: "Menciptakan desain yang menarik dan membangun website yang cepat, aman, serta mudah digunakan.",
     visual: "build",
   },
   {
-    title: "3. Publikasikan & Pendampingan",
-    line: "Website siap online dengan domain dan hosting sesuai paket. Kami juga membantu Anda memahami cara menggunakan website.",
+    title: "3. Publikasi & Support",
+    line: "Mempublikasikan website dengan domain dan hosting, serta memberikan panduan dan support setelah website online.",
     visual: "launch",
   },
 ] as const;
@@ -128,13 +128,10 @@ export default function ProseKerja() {
     <Section id="proses" track="proses_kerja" surface="white">
       <header className="pk-head">
         <h2 className="pk-title">
-          Belum Punya Website?
+          Belum punya website?
           <br />
-          <span>Tenang saja.</span>
+          <span>Mulai dari tiga langkah.</span>
         </h2>
-        <p className="pk-sub">
-          Hanya dalam 3 langkah, bisnis Anda siap tampil online secara profesional.
-        </p>
       </header>
 
       <ol className="pk-grid" id="pk-grid">
@@ -175,12 +172,6 @@ export default function ProseKerja() {
           color: var(--color-studio-ink);
         }
         .pk-title span { color: var(--color-ink-60); }
-        .pk-sub {
-          margin: 16px 0 0;
-          font-size: 17px;
-          line-height: 1.5;
-          color: var(--color-ink-60);
-        }
 
         /* ── Kartu ── */
         .pk-grid {
