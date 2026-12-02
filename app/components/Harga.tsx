@@ -4,6 +4,7 @@ import Section from "./Section";
 import CTAButton from "./CTAButton";
 import CarouselDots from "./CarouselDots";
 import { openLeadForm } from "./LeadForm";
+import { useEffect, useState } from "react";
 import { useVoucher, setVoucher } from "@/app/lib/voucher";
 
 import {
@@ -25,6 +26,9 @@ import {
  * `id` dipakai untuk tracking (pricing_<id>) — jangan diganti.
  * `paket` harus sama dengan kunci PRICES dan PACKAGE_OPTIONS di constants.ts.
  * --------------------------------------------------------------------------- */
+
+/* Jumlah fitur yang terlihat di HP sebelum "Tampilkan semuanya" ditekan */
+const COLLAPSED_COUNT = 4;
 
 type Plan = {
   id: string;
@@ -147,6 +151,8 @@ function Price({ paket, voucher }: { paket: string; voucher: boolean }) {
 
 function PlanCard({ plan }: { plan: Plan }) {
   const voucher = useVoucher(plan.paket);
+  /* Di HP daftar fitur diringkas dulu; tombol membuka semuanya */
+  const [open, setOpen] = useState(false);
   return (
     <article className={`pr-card${plan.featured ? " is-featured" : ""}`}>
       <div className="pr-top">
@@ -175,7 +181,7 @@ function PlanCard({ plan }: { plan: Plan }) {
 
       <div className="pr-bottom">
         <p className="pr-list-label">{plan.listLabel}</p>
-        <ul className="pr-list">
+        <ul className={`pr-list${open ? "" : " is-collapsed"}`}>
           {plan.items.map((item) => (
             <li key={item}>
               <Check />
@@ -183,6 +189,19 @@ function PlanCard({ plan }: { plan: Plan }) {
             </li>
           ))}
         </ul>
+        {plan.items.length > COLLAPSED_COUNT && (
+          <button
+            type="button"
+            className="pr-more"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? "Sembunyikan" : "Tampilkan semuanya"}
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <p className="pr-meta">{plan.meta}</p>
       </div>
     </article>
@@ -239,6 +258,20 @@ function VoucherStrip({ paket, id }: { paket: string; id: string }) {
 }
 
 export default function Harga() {
+  /* Petunjuk geser di HP: hilang setelah pengunjung menggeser kartu */
+  const [swiped, setSwiped] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById("pr-grid");
+    if (!el) return;
+    /* Pakai sentuhan/roda, bukan scroll: carousel otomatis bergeser ke paket utama saat dimuat */
+    const hide = () => setSwiped(true);
+    el.addEventListener("touchmove", hide, { passive: true, once: true });
+    el.addEventListener("wheel", hide, { passive: true, once: true });
+    return () => {
+      el.removeEventListener("touchmove", hide);
+      el.removeEventListener("wheel", hide);
+    };
+  }, []);
   return (
     <Section id="harga" track="harga" surface="cream">
       <div className="pr-shell">
@@ -261,6 +294,13 @@ export default function Harga() {
           ))}
         </div>
       </div>
+      {!swiped && (
+        <p className="pr-swipe" aria-hidden="true">
+          <span className="pr-swipe-arrow">←</span>
+          Geser untuk melihat paket lain
+          <span className="pr-swipe-arrow is-right">→</span>
+        </p>
+      )}
       {/* Di HP carousel dibuka di paket utama (Business Website) */}
       <CarouselDots
         targetId="pr-grid"
@@ -548,6 +588,10 @@ export default function Harga() {
           background: rgba(22, 163, 74, 0.14);
         }
         .is-featured .pr-check { color: #86efac; background: rgba(74, 222, 128, 0.18); }
+        .pr-more { display: none; }
+        .pr-swipe { display: none; }
+        .pr-more svg { transition: transform 0.3s ease; }
+        .pr-more[aria-expanded="true"] svg { transform: rotate(180deg); }
         .pr-meta {
           margin: auto 0 0;
           padding-top: 22px;
@@ -572,6 +616,36 @@ export default function Harga() {
         }
         /* HP: kartu harga jadi carousel geser di dalam bingkai abu */
         @media (max-width: 767px) {
+          .pr-swipe {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 12px 0 0;
+            font-size: 13px;
+            color: var(--color-ink-60);
+          }
+          .pr-swipe-arrow { display: inline-block; animation: pr-nudge-l 1.4s ease-in-out infinite; }
+          .pr-swipe-arrow.is-right { animation-name: pr-nudge-r; }
+          @keyframes pr-nudge-l { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
+          @keyframes pr-nudge-r { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+          .pr-list.is-collapsed li:nth-child(n + 5) { display: none; }
+          .pr-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            align-self: flex-start;
+            margin-top: 14px;
+            padding: 10px 0;
+            font: inherit;
+            font-size: 15px;
+            color: inherit;
+            background: none;
+            border: none;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+          }
           .pr-grid {
             display: flex;
             max-width: none;

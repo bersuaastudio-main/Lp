@@ -8,6 +8,8 @@ import Hero from "./components/Hero";
 import Showcase from "./components/Showcase";
 import UntukSiapa from "./components/UntukSiapa";
 import Testimoni from "./components/Testimoni";
+
+const SHOW_TESTIMONI = false;
 import Harga from "./components/Harga";
 import ProseKerja from "./components/ProseKerja";
 import FAQ from "./components/FAQ";
@@ -45,9 +47,9 @@ export default function Home() {
         {/* 07 — Cara kerja: setelah harga, menjawab "lalu bagaimana prosesnya?" */}
         <ProseKerja />
 
-        {/* 08 — Testimoni: bukti sosial setelah harga & proses.
-            Di website live tersembunyi sampai ada kutipan klien asli. */}
-        <Testimoni />
+        {/* 08 — Testimoni: disembunyikan sementara. Ubah SHOW_TESTIMONI ke true
+            untuk menampilkannya lagi (komponen dan datanya tetap utuh). */}
+        {SHOW_TESTIMONI && <Testimoni />}
 
         {/* 09 — Pertanyaan */}
         <FAQ />
